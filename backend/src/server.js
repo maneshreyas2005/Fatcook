@@ -49,6 +49,19 @@ app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
 // API Routes
 app.use('/api', routes);
 
+// Root status & favicon handlers (prevents 404 noise from browser/health checks)
+app.get('/', (req, res) => {
+  res.status(200).json({
+    success: true,
+    message: 'FATCOOK Backend API is running',
+    health: '/api/health',
+  });
+});
+
+app.get('/favicon.ico', (req, res) => {
+  res.status(204).end();
+});
+
 // 404 handler
 app.use((req, res, next) => {
   res.status(404).json({
