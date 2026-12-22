@@ -8,10 +8,14 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 
 import connectDB from './config/database.js';
+import { initCloudinary } from './config/cloudinary.js';
 import routes from './routes/index.js';
 import { errorHandler } from './middleware/errorHandler.js';
 
 dotenv.config();
+
+// Validate Cloudinary credentials on startup
+initCloudinary();
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);

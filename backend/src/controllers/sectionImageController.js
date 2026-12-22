@@ -1,6 +1,6 @@
 import SectionImage from '../models/SectionImage.js';
 import { catchAsync, AppError } from '../middleware/errorHandler.js';
-import { getFileUrl, deleteFile, moveFile } from '../middleware/upload.js';
+import { getFileUrl, deleteImageAsset, moveFile } from '../middleware/upload.js';
 import fs from 'fs';
 import path from 'path';
 
@@ -107,8 +107,8 @@ export const uploadSectionImages = catchAsync(async (req, res, next) => {
       order: maxOrder,
       uploadedBy: req.admin.id,
       metadata: {
-        width: 0, // Would need image processing library
-        height: 0,
+        width: file.width || 0,
+        height: file.height || 0,
         size: file.size,
         mimeType: file.mimetype
       }
@@ -215,10 +215,8 @@ export const deleteSectionImage = catchAsync(async (req, res, next) => {
     return next(new AppError('Image not found', 404));
   }
   
-  // Delete physical file
-  const filename = path.basename(image.imageUrl);
-  const filePath = path.join('./uploads/sections', filename);
-  deleteFile(filePath);
+  // Delete image asset (Cloudinary or legacy local)
+  await deleteImageAsset(image.imageUrl);
   
   await image.deleteOne();
   
@@ -238,12 +236,8 @@ export const bulkDeleteSectionImages = catchAsync(async (req, res, next) => {
   
   const images = await SectionImage.find({ _id: { $in: ids } });
   
-  // Delete physical files
-  images.forEach(image => {
-    const filename = path.basename(image.imageUrl);
-    const filePath = path.join('./uploads/sections', filename);
-    deleteFile(filePath);
-  });
+  // Delete image assets (Cloudinary or legacy local)
+  await Promise.all(images.map((image) => deleteImageAsset(image.imageUrl)));
   
   await SectionImage.deleteMany({ _id: { $in: ids } });
   

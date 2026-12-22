@@ -1,6 +1,6 @@
 import Festival from '../models/Festival.js';
 import { catchAsync, AppError } from '../middleware/errorHandler.js';
-import { getFileUrl, deleteFile, moveFile } from '../middleware/upload.js';
+import { getFileUrl, deleteImageAsset, moveFile } from '../middleware/upload.js';
 import fs from 'fs';
 import path from 'path';
 
@@ -128,13 +128,12 @@ export const updateFestival = catchAsync(async (req, res, next) => {
   if (req.file) {
     // Delete old image
     if (festival.imageUrl) {
-      const oldFilename = path.basename(festival.imageUrl);
-      deleteFile(path.join('./uploads/festivals', oldFilename));
+      await deleteImageAsset(festival.imageUrl);
     }
-    
+
     const filename = path.basename(req.file.path);
     moveFile(req.file.path, 'festivals', filename);
-    festival.imageUrl = getFileUrl(req, filename, 'festivals');
+    festival.imageUrl = getFileUrl(req, req.file.cloudinaryUrl || filename, 'festivals');
   }
   
   // Update fields
@@ -195,8 +194,7 @@ export const deleteFestival = catchAsync(async (req, res, next) => {
   
   // Delete image
   if (festival.imageUrl) {
-    const filename = path.basename(festival.imageUrl);
-    deleteFile(path.join('./uploads/festivals', filename));
+    await deleteImageAsset(festival.imageUrl);
   }
   
   await festival.deleteOne();
@@ -218,12 +216,11 @@ export const bulkDeleteFestivals = catchAsync(async (req, res, next) => {
   const festivals = await Festival.find({ _id: { $in: ids } });
   
   // Delete images
-  festivals.forEach(festival => {
-    if (festival.imageUrl) {
-      const filename = path.basename(festival.imageUrl);
-      deleteFile(path.join('./uploads/festivals', filename));
-    }
-  });
+  await Promise.all(
+    festivals
+      .filter((festival) => festival.imageUrl)
+      .map((festival) => deleteImageAsset(festival.imageUrl))
+  );
   
   await Festival.deleteMany({ _id: { $in: ids } });
   

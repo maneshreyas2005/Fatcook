@@ -1,59 +1,18 @@
 import multer from 'multer';
 import path from 'path';
 import fs from 'fs';
+import { uploadBufferToCloudinary, deleteFromCloudinaryByUrl } from '../config/cloudinary.js';
 
-// Ensure upload directories exist
-const uploadDirs = [
-  './uploads/sections',
-  './uploads/festivals',
-  './uploads/reviews',
-  './uploads/dishes',
-  './uploads/cuisines',
-  './uploads/menu',
-  './uploads/temp'
-];
-
-uploadDirs.forEach(dir => {
-  if (!fs.existsSync(dir)) {
-    fs.mkdirSync(dir, { recursive: true });
-  }
-});
-
-// Storage configuration
-const storage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    let uploadPath = './uploads/temp';
-    
-    if (req.baseUrl.includes('/sections') || req.path.includes('section')) {
-      uploadPath = './uploads/sections';
-    } else if (req.baseUrl.includes('/festivals') || req.path.includes('festival')) {
-      uploadPath = './uploads/festivals';
-    } else if (req.baseUrl.includes('/reviews') || req.path.includes('review')) {
-      uploadPath = './uploads/reviews';
-    } else if (req.baseUrl.includes('/signature-dishes')) {
-      uploadPath = './uploads/dishes';
-    } else if (req.baseUrl.includes('/cuisines')) {
-      uploadPath = './uploads/cuisines';
-    } else if (req.baseUrl.includes('/dishes')) {
-      uploadPath = './uploads/menu';
-    }
-    
-    cb(null, uploadPath);
-  },
-  filename: (req, file, cb) => {
-    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
-    const ext = path.extname(file.originalname).toLowerCase();
-    cb(null, `${file.fieldname}-${uniqueSuffix}${ext}`);
-  }
-});
+// Memory storage so uploaded buffers stream directly to Cloudinary
+const storage = multer.memoryStorage();
 
 // File filter
 const fileFilter = (req, file, cb) => {
   const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
   const allowedExts = ['.jpg', '.jpeg', '.png', '.webp', '.gif'];
-  
+
   const ext = path.extname(file.originalname).toLowerCase();
-  
+
   if (allowedTypes.includes(file.mimetype) && allowedExts.includes(ext)) {
     cb(null, true);
   } else {
@@ -66,19 +25,72 @@ const upload = multer({
   storage,
   fileFilter,
   limits: {
-    fileSize: parseInt(process.env.MAX_FILE_SIZE) || 5242880, // 5MB default
-    files: 10
-  }
+    fileSize: parseInt(process.env.MAX_FILE_SIZE, 10) || 5242880, // 5MB default
+    files: 20,
+  },
 });
 
-// Specific upload configurations
-export const uploadSectionImages = upload.array('images', 20);
-export const uploadFestivalImage = upload.single('image');
-export const uploadReviewImages = upload.array('images', 5);
-export const uploadDishImage = upload.single('image');
-export const uploadCuisineImage = upload.single('image');
-export const uploadMenuDishImage = upload.single('image');
-export const uploadSingle = upload.single('image');
+const resolveFolder = (req, defaultFolder = 'temp') => {
+  if (req.baseUrl.includes('/sections') || req.path.includes('section')) return 'sections';
+  if (req.baseUrl.includes('/festivals') || req.path.includes('festival')) return 'festivals';
+  if (req.baseUrl.includes('/reviews') || req.path.includes('review')) return 'reviews';
+  if (req.baseUrl.includes('/signature-dishes')) return 'dishes';
+  if (req.baseUrl.includes('/cuisines')) return 'cuisines';
+  if (req.baseUrl.includes('/dishes')) return 'menu';
+  return defaultFolder;
+};
+
+/**
+ * Wraps a Multer middleware so any parsed file(s) are automatically uploaded
+ * to Cloudinary and enriched with `cloudinaryUrl`, `path`, `filename`, `width`, `height`.
+ */
+const withCloudinary = (multerMiddleware, defaultFolder = 'general') => (req, res, next) => {
+  multerMiddleware(req, res, async (err) => {
+    if (err) return next(err);
+
+    const folder = resolveFolder(req, defaultFolder);
+
+    try {
+      if (req.file?.buffer) {
+        const result = await uploadBufferToCloudinary(req.file.buffer, folder, req.file.originalname);
+        req.file.cloudinaryUrl = result.secure_url;
+        req.file.cloudinaryPublicId = result.public_id;
+        req.file.path = result.secure_url;
+        req.file.filename = result.secure_url;
+        req.file.width = result.width || 0;
+        req.file.height = result.height || 0;
+      }
+
+      if (Array.isArray(req.files) && req.files.length > 0) {
+        await Promise.all(
+          req.files.map(async (file) => {
+            if (!file?.buffer) return;
+            const result = await uploadBufferToCloudinary(file.buffer, folder, file.originalname);
+            file.cloudinaryUrl = result.secure_url;
+            file.cloudinaryPublicId = result.public_id;
+            file.path = result.secure_url;
+            file.filename = result.secure_url;
+            file.width = result.width || 0;
+            file.height = result.height || 0;
+          })
+        );
+      }
+
+      next();
+    } catch (uploadErr) {
+      next(uploadErr);
+    }
+  });
+};
+
+// Specific upload configurations (auto-uploaded to Cloudinary)
+export const uploadSectionImages = withCloudinary(upload.array('images', 20), 'sections');
+export const uploadFestivalImage = withCloudinary(upload.single('image'), 'festivals');
+export const uploadReviewImages = withCloudinary(upload.array('images', 5), 'reviews');
+export const uploadDishImage = withCloudinary(upload.single('image'), 'dishes');
+export const uploadCuisineImage = withCloudinary(upload.single('image'), 'cuisines');
+export const uploadMenuDishImage = withCloudinary(upload.single('image'), 'menu');
+export const uploadSingle = withCloudinary(upload.single('image'), 'general');
 
 // Error handling for multer
 export const handleUploadError = (err, req, res, next) => {
@@ -86,53 +98,67 @@ export const handleUploadError = (err, req, res, next) => {
     if (err.code === 'LIMIT_FILE_SIZE') {
       return res.status(400).json({
         success: false,
-        message: 'File size exceeds 5MB limit'
+        message: 'File size exceeds 5MB limit',
       });
     }
     if (err.code === 'LIMIT_FILE_COUNT') {
       return res.status(400).json({
         success: false,
-        message: 'Too many files uploaded'
+        message: 'Too many files uploaded',
       });
     }
     if (err.code === 'LIMIT_UNEXPECTED_FILE') {
       return res.status(400).json({
         success: false,
-        message: 'Unexpected file field'
+        message: 'Unexpected file field',
       });
     }
   }
-  
-  if (err.message.includes('Invalid file type')) {
+
+  if (err?.message?.includes('Invalid file type')) {
     return res.status(400).json({
       success: false,
-      message: err.message
+      message: err.message,
     });
   }
-  
+
   next(err);
 };
 
-// Helper to get file URL
+// Helper to get file URL (returns Cloudinary URL directly when already an https URL)
 export const getFileUrl = (req, filename, folder = 'temp') => {
+  if (typeof filename === 'string' && /^https?:\/\//i.test(filename)) {
+    return filename;
+  }
   const baseUrl = `${req.protocol}://${req.get('host')}`;
   return `${baseUrl}/uploads/${folder}/${filename}`;
 };
 
-// Helper to delete file
+// Helper to delete a local file or Cloudinary asset by URL/path
 export const deleteFile = (filePath) => {
-  if (fs.existsSync(filePath)) {
+  if (typeof filePath === 'string' && filePath.includes('res.cloudinary.com')) {
+    deleteFromCloudinaryByUrl(filePath);
+    return;
+  }
+  if (filePath && fs.existsSync(filePath)) {
     fs.unlinkSync(filePath);
   }
 };
 
-// Helper to move file from temp to permanent location
-export const moveFile = (tempPath, targetFolder, filename) => {
-  const targetDir = `./uploads/${targetFolder}`;
-  if (!fs.existsSync(targetDir)) {
-    fs.mkdirSync(targetDir, { recursive: true });
+export const deleteImageAsset = async (imageUrl) => {
+  if (!imageUrl || typeof imageUrl !== 'string') return;
+  if (imageUrl.includes('res.cloudinary.com')) {
+    await deleteFromCloudinaryByUrl(imageUrl);
+    return;
   }
-  const targetPath = path.join(targetDir, filename);
-  fs.renameSync(tempPath, targetPath);
-  return targetPath;
+  const match = imageUrl.match(/\/uploads\/([^/]+)\/([^?#]+)/);
+  if (match) {
+    const localPath = path.join('./uploads', match[1], match[2]);
+    if (fs.existsSync(localPath)) {
+      fs.unlinkSync(localPath);
+    }
+  }
 };
+
+// Kept for backward compatibility; Cloudinary URLs are already in their target folder
+export const moveFile = (tempPath) => tempPath;

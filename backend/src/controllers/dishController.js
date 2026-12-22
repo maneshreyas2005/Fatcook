@@ -1,7 +1,7 @@
 import path from 'path';
 import Dish from '../models/Dish.js';
 import { catchAsync, AppError } from '../middleware/errorHandler.js';
-import { getFileUrl, deleteFile } from '../middleware/upload.js';
+import { getFileUrl, deleteImageAsset } from '../middleware/upload.js';
 
 const parseBoolean = (val, fallback) => {
   if (typeof val === 'boolean') return val;
@@ -31,14 +31,7 @@ const parseList = (raw) => {
 };
 
 const removeLocalMenuFile = (imageUrl) => {
-  if (!imageUrl || !imageUrl.includes('/uploads/menu/')) return;
-  const filename = path.basename(imageUrl.split('?')[0]);
-  if (!filename) return;
-  try {
-    deleteFile(path.join('./uploads/menu', filename));
-  } catch {
-    // Non-fatal
-  }
+  deleteImageAsset(imageUrl).catch(() => {});
 };
 
 export const getPublicDishes = catchAsync(async (req, res) => {

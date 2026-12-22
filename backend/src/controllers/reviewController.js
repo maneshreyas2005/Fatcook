@@ -1,6 +1,6 @@
 import Review from '../models/Review.js';
 import { catchAsync, AppError } from '../middleware/errorHandler.js';
-import { getFileUrl, deleteFile, moveFile } from '../middleware/upload.js';
+import { getFileUrl, deleteImageAsset, moveFile } from '../middleware/upload.js';
 import fs from 'fs';
 import path from 'path';
 
@@ -275,10 +275,7 @@ export const deleteReview = catchAsync(async (req, res, next) => {
   
   // Delete images
   if (review.images && review.images.length > 0) {
-    review.images.forEach(img => {
-      const filename = path.basename(img.url);
-      deleteFile(path.join('./uploads/reviews', filename));
-    });
+    await Promise.all(review.images.map((img) => deleteImageAsset(img.url)));
   }
   
   await review.deleteOne();
@@ -300,14 +297,10 @@ export const bulkDeleteReviews = catchAsync(async (req, res, next) => {
   const reviews = await Review.find({ _id: { $in: ids } });
   
   // Delete images
-  reviews.forEach(review => {
-    if (review.images && review.images.length > 0) {
-      review.images.forEach(img => {
-        const filename = path.basename(img.url);
-        deleteFile(path.join('./uploads/reviews', filename));
-      });
-    }
-  });
+  const imageUrls = reviews.flatMap((review) =>
+    Array.isArray(review.images) ? review.images.map((img) => img.url) : []
+  );
+  await Promise.all(imageUrls.map((url) => deleteImageAsset(url)));
   
   await Review.deleteMany({ _id: { $in: ids } });
   

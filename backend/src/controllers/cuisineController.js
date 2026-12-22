@@ -1,7 +1,7 @@
 import path from 'path';
 import Cuisine from '../models/Cuisine.js';
 import { catchAsync, AppError } from '../middleware/errorHandler.js';
-import { getFileUrl, deleteFile } from '../middleware/upload.js';
+import { getFileUrl, deleteImageAsset } from '../middleware/upload.js';
 
 const parseBoolean = (val, fallback) => {
   if (typeof val === 'boolean') return val;
@@ -38,14 +38,7 @@ const slugify = (name) =>
     .replace(/^-|-$/g, '');
 
 const removeLocalCuisineFile = (imageUrl) => {
-  if (!imageUrl || !imageUrl.includes('/uploads/cuisines/')) return;
-  const filename = path.basename(imageUrl.split('?')[0]);
-  if (!filename) return;
-  try {
-    deleteFile(path.join('./uploads/cuisines', filename));
-  } catch {
-    // Non-fatal
-  }
+  deleteImageAsset(imageUrl).catch(() => {});
 };
 
 export const getPublicCuisines = catchAsync(async (req, res) => {

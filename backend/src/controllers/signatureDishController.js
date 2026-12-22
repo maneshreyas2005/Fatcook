@@ -1,7 +1,7 @@
 import path from 'path';
 import SignatureDish from '../models/SignatureDish.js';
 import { catchAsync, AppError } from '../middleware/errorHandler.js';
-import { getFileUrl, deleteFile } from '../middleware/upload.js';
+import { getFileUrl, deleteImageAsset } from '../middleware/upload.js';
 
 const parseBoolean = (value, fallback) => {
   if (typeof value === 'boolean') return value;
@@ -44,14 +44,7 @@ const parsePrice = (raw) => {
 };
 
 const removeLocalDishFile = (imageUrl) => {
-  if (!imageUrl || !imageUrl.includes('/uploads/dishes/')) return;
-  const filename = path.basename(imageUrl.split('?')[0]);
-  if (!filename) return;
-  try {
-    deleteFile(path.join('./uploads/dishes', filename));
-  } catch {
-    // Non-fatal cleanup error
-  }
+  deleteImageAsset(imageUrl).catch(() => {});
 };
 
 // Public: Get all published signature dishes sorted by order

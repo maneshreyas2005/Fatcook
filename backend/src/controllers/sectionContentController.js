@@ -1,7 +1,7 @@
 import path from 'path';
 import SectionContent from '../models/SectionContent.js';
 import { catchAsync, AppError } from '../middleware/errorHandler.js';
-import { getFileUrl, deleteFile } from '../middleware/upload.js';
+import { getFileUrl, deleteImageAsset } from '../middleware/upload.js';
 
 const parseJsonField = (raw, fallback) => {
   if (raw === undefined) return fallback;
@@ -18,14 +18,7 @@ const parseJsonField = (raw, fallback) => {
 };
 
 const removeOldSectionFile = (imageUrl) => {
-  if (!imageUrl || !imageUrl.includes('/uploads/sections/')) return;
-  const filename = path.basename(imageUrl.split('?')[0]);
-  if (!filename) return;
-  try {
-    deleteFile(path.join('./uploads/sections', filename));
-  } catch {
-    // Non-fatal cleanup
-  }
+  deleteImageAsset(imageUrl).catch(() => {});
 };
 
 // Public: Get structured content for a section ('brand' | 'story')
