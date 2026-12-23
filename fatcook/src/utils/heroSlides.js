@@ -1,3 +1,5 @@
+import { apiFetch } from './api.js';
+
 export const DEFAULT_HERO_SLIDES = [
   {
     id: 'default-1',
@@ -55,26 +57,15 @@ export function readLocalHeroSlides() {
 }
 
 export async function loadHeroSlides() {
-  // 1. Try live backend API first with a quick timeout so offline dev stays instant
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 1800);
-
+  // 1. Try live backend API first (uses VITE_API_URL, falls back to /api in dev)
   try {
-    const res = await fetch('/api/images/sections/hero', {
-      signal: controller.signal,
-      headers: { Accept: 'application/json' },
-    });
-    clearTimeout(timeoutId);
-
-    if (res.ok) {
-      const payload = await res.json();
-      const apiSlides = Array.isArray(payload?.data)
-        ? payload.data.map((item, i) => normalizeSlide(item, i)).filter(Boolean)
-        : [];
-      if (apiSlides.length > 0) return apiSlides;
-    }
+    const payload = await apiFetch('/images/sections/hero');
+    const apiSlides = Array.isArray(payload?.data)
+      ? payload.data.map((item, i) => normalizeSlide(item, i)).filter(Boolean)
+      : [];
+    if (apiSlides.length > 0) return apiSlides;
   } catch {
-    clearTimeout(timeoutId);
+    // fall through to fallbacks below
   }
 
   // 2. Fallback to Admin Panel localStorage configuration

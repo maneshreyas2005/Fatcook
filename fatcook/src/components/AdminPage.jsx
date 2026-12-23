@@ -40,7 +40,7 @@ import {
   Inbox,
 } from 'lucide-react';
 import NoiseOverlay from './NoiseOverlay';
-import { getCurrentAdmin, logoutAdmin } from '../utils/api';
+import { getCurrentAdmin, logoutAdmin, apiFetch } from '../utils/api';
 import { DEFAULT_HERO_SLIDES, HERO_SLIDES_UPDATED_EVENT } from '../utils/heroSlides';
 import SectionDetailsHub from './admin/SectionDetailsHub';
 import ReviewsManager from './admin/ReviewsManager';
@@ -183,30 +183,26 @@ export default function AdminPage() {
   useEffect(() => {
     const fetchDashboardData = async () => {
       try {
-        const res = await fetch('/api/dashboard/stats', {
-          credentials: 'include'
-        });
-        if (res.ok) {
-          const data = await res.json();
-          setData(prev => ({
-            ...prev,
-            dashboard: {
-              totalImages: data.data.overview.totalImages,
-              activeFestivals: data.data.overview.activeFestivals,
-              upcomingFestivals: data.data.overview.upcomingFestivals,
-              totalDiscounts: data.data.overview.totalDiscounts,
-              activeDiscounts: data.data.overview.activeDiscounts,
-              totalReviews: data.data.overview.totalReviews,
-              publishedReviews: data.data.overview.publishedReviews,
-              featuredReviews: data.data.overview.featuredReviews,
-              averageRating: data.data.overview.averageRating,
-              totalDishes: data.data.overview.totalDishes,
-              activeDishes: data.data.overview.activeDishes,
-              vegetarianDishes: data.data.overview.vegetarianDishes,
-              bestsellerDishes: data.data.overview.bestsellerDishes
-            }
-          }));
-        }
+        const payload = await apiFetch('/dashboard/stats');
+        const data = payload.data;
+        setData(prev => ({
+          ...prev,
+          dashboard: {
+            totalImages: data.overview.totalImages,
+            activeFestivals: data.overview.activeFestivals,
+            upcomingFestivals: data.overview.upcomingFestivals,
+            totalDiscounts: data.overview.totalDiscounts,
+            activeDiscounts: data.overview.activeDiscounts,
+            totalReviews: data.overview.totalReviews,
+            publishedReviews: data.overview.publishedReviews,
+            featuredReviews: data.overview.featuredReviews,
+            averageRating: data.overview.averageRating,
+            totalDishes: data.overview.totalDishes,
+            activeDishes: data.overview.activeDishes,
+            vegetarianDishes: data.overview.vegetarianDishes,
+            bestsellerDishes: data.overview.bestsellerDishes
+          }
+        }));
       } catch (error) {
         console.error('Failed to fetch dashboard stats:', error);
       }
@@ -218,21 +214,19 @@ export default function AdminPage() {
   useEffect(() => {
     const fetchDishData = async () => {
       try {
-        const res = await fetch('/api/dishes?isAvailable=true', {
+        const payload = await apiFetch('/dishes?isAvailable=true', {
           headers: { Authorization: `Bearer ${localStorage.getItem('fatcook_admin_token')}` }
         });
-        if (res.ok) {
-          const data = await res.json();
-          setData(prev => ({
-            ...prev,
-            dishes: {
-              items: data.data || [],
-              total: data.data?.length || 0,
-              vegetarian: data.data?.filter(d => d.isVegetarian).length || 0,
-              bestseller: data.data?.filter(d => d.tags.includes('bestseller')).length || 0
-            }
-          }));
-        }
+        const data = payload.data;
+        setData(prev => ({
+          ...prev,
+          dishes: {
+            items: data || [],
+            total: data?.length || 0,
+            vegetarian: data?.filter(d => d.isVegetarian).length || 0,
+            bestseller: data?.filter(d => d.tags.includes('bestseller')).length || 0
+          }
+        }));
       } catch (error) {
         console.error('Failed to fetch dish data:', error);
       }
