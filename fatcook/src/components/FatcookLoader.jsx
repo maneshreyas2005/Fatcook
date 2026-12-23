@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-const ANIM_DURATION = 4900; // 3.1s sequence + 1.3s hold + 0.5s fade-out
+const ANIM_DURATION = 4200; // 2.4s sequence + 1.3s hold + 0.5s fade-out
 const FADE_OUT = 500;
 
 const KEYFRAMES = `
@@ -40,11 +40,11 @@ const KEYFRAMES = `
   @keyframes fcKGroupSlide {
     0% {
       opacity: 0;
-      transform: translateX(clamp(-56px, -10vw, -36px)) scale(0.85);
+      transform: translateX(clamp(-130px, -20vw, -70px));
     }
     100% {
       opacity: 1;
-      transform: translateX(0) scale(1);
+      transform: translateX(0);
     }
   }
 
@@ -76,11 +76,11 @@ export default function FatcookLoader() {
 
   if (!show) return null;
 
-  // Strictly sequential delays
+  // Strictly sequential intro, then symmetric simultaneous slide-out
   const yellowDelay = '0s';   // 0.0 – 1.0s : Yellow O rolls left→right with 360° wheel rotation
   const redDelay = '1.0s';    // 1.0 – 1.6s : Magenta O emerges from behind yellow O
-  const fatcDelay = '1.6s';   // 1.6 – 2.4s : FATC slides right-to-left from behind yellow O
-  const kGroupDelay = '2.4s'; // 2.4 – 3.1s : K + pure veg emerge together left→right from behind magenta O
+  const fatcDelay = '1.6s';   // 1.6 – 2.4s : FATC slides right→left from behind yellow O
+  const kGroupDelay = '1.6s'; // 1.6 – 2.4s : K + pure veg slide left→right from behind magenta O simultaneously
 
   return (
     <div
@@ -123,11 +123,11 @@ export default function FatcookLoader() {
           O
         </span>
 
-        {/* K + pure veg — emerge together left→right from behind magenta O */}
+        {/* K + pure veg — slide left→right from behind magenta O (mirror of FATC) */}
         <span
           className="relative z-0 inline-flex flex-col items-end sm:flex-row sm:items-end opacity-0"
           style={{
-            animation: 'fcKGroupSlide 0.7s cubic-bezier(0.2, 1, 0.5, 1) forwards',
+            animation: 'fcKGroupSlide 0.8s cubic-bezier(0.2, 1, 0.5, 1) forwards',
             animationDelay: kGroupDelay,
           }}
         >
