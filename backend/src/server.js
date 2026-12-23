@@ -31,17 +31,18 @@ app.use(helmet({
   crossOriginResourcePolicy: { policy: 'cross-origin' }
 }));
 
-// Normalize CLIENT_URL (strip trailing slash) so CORS origin matching is
-// robust against e.g. https://fatcook-omega.vercel.app/ vs
-// https://fatcook-omega.vercel.app
-const CLIENT_URL = (process.env.CLIENT_URL || 'http://localhost:5173').replace(/\/$/, '');
+// Parse one or more CLIENT_URL origins (supports `,`, `||`, or whitespace) and strip trailing slashes
+const allowedOrigins = (process.env.CLIENT_URL || 'http://localhost:5173')
+  .split(/[\s,]+|\|\|/)
+  .map((url) => url.trim().replace(/\/+$/, ''))
+  .filter(Boolean);
 
 app.use(cors({
   origin: (origin, callback) => {
-    // Allow same-origin / no-origin requests (mobile apps, curl, etc.)
+    // Allow same-origin / no-origin requests (mobile apps, curl, health checks)
     if (!origin) return callback(null, true);
-    const normalizedOrigin = origin.replace(/\/$/, '');
-    if (normalizedOrigin === CLIENT_URL) {
+    const normalizedOrigin = origin.replace(/\/+$/, '');
+    if (allowedOrigins.includes(normalizedOrigin)) {
       // Reflect the request's exact Origin so it always matches what the browser sent
       return callback(null, true);
     }
