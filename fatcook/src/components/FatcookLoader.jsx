@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
 
-const ANIM_DURATION = 5600; // total: 4s anim + 1.5s hold = 5.6s
+const ANIM_DURATION = 4900; // 3.1s sequence + 1.3s hold + 0.5s fade-out
 const FADE_OUT = 500;
 
 const KEYFRAMES = `
   @keyframes fcYellowRoll {
     0% {
       opacity: 0;
-      transform: translateX(-170px) rotate(0deg);
+      transform: translateX(clamp(-170px, -28vw, -80px)) rotate(0deg);
     }
     100% {
       opacity: 1;
@@ -29,7 +29,7 @@ const KEYFRAMES = `
   @keyframes fcFatcSlide {
     0% {
       opacity: 0;
-      transform: translateX(130px);
+      transform: translateX(clamp(70px, 20vw, 130px));
     }
     100% {
       opacity: 1;
@@ -37,25 +37,14 @@ const KEYFRAMES = `
     }
   }
 
-  @keyframes fcKEmerge {
+  @keyframes fcKGroupSlide {
     0% {
       opacity: 0;
-      transform: scale(0);
+      transform: translateX(clamp(-56px, -10vw, -36px)) scale(0.85);
     }
     100% {
       opacity: 1;
-      transform: scale(1);
-    }
-  }
-
-  @keyframes fcTaglineEmerge {
-    0% {
-      opacity: 0;
-      transform: translateY(12px) scale(0.9);
-    }
-    100% {
-      opacity: 1;
-      transform: translateY(0) scale(1);
+      transform: translateX(0) scale(1);
     }
   }
 
@@ -88,25 +77,24 @@ export default function FatcookLoader() {
   if (!show) return null;
 
   // Strictly sequential delays
-  const yellowDelay = '0s';    // 0.0 – 1.0s  : Yellow O rolls left→right with 360° wheel rotation
-  const redDelay = '1.0s';     // 1.0 – 1.6s  : Red O emerges from behind yellow O
-  const fatcDelay = '1.6s';    // 1.6 – 2.4s  : FATC slides right-to-left from behind yellow O
-  const kDelay = '2.4s';       // 2.4 – 3.0s  : K emerges from behind red O
-  const taglineDelay = '3.0s'; // 3.0 – 3.6s  : pure veg fades in on bottom line
+  const yellowDelay = '0s';   // 0.0 – 1.0s : Yellow O rolls left→right with 360° wheel rotation
+  const redDelay = '1.0s';    // 1.0 – 1.6s : Magenta O emerges from behind yellow O
+  const fatcDelay = '1.6s';   // 1.6 – 2.4s : FATC slides right-to-left from behind yellow O
+  const kGroupDelay = '2.4s'; // 2.4 – 3.1s : K + pure veg emerge together left→right from behind magenta O
 
   return (
     <div
-      className="fixed inset-0 z-[99999] bg-midnight-black flex flex-col items-center justify-center"
+      className="fixed inset-0 z-[99999] bg-midnight-black flex flex-col items-center justify-center px-4 overflow-hidden"
       style={{
         animation: `fcLoaderFadeOut ${FADE_OUT / 1000}s ease forwards ${(ANIM_DURATION - FADE_OUT) / 1000}s`,
       }}
     >
-      <div className="relative flex items-center gap-[-7px]">
+      <div className="relative flex items-start sm:items-center max-w-full">
         {/* FATC — slides right-to-left from behind yellow O */}
         <span
-          className="font-poppins text-[4.5rem] md:text-[7rem] font-bold text-logo-white tracking-tighter leading-none opacity-0"
+          className="relative z-0 font-poppins text-[2.75rem] sm:text-[4.5rem] md:text-[7rem] font-bold text-logo-white tracking-tighter leading-none opacity-0"
           style={{
-            animation: `fcFatcSlide 0.8s cubic-bezier(0.2, 1, 0.5, 1) forwards`,
+            animation: 'fcFatcSlide 0.8s cubic-bezier(0.2, 1, 0.5, 1) forwards',
             animationDelay: fatcDelay,
           }}
         >
@@ -115,50 +103,43 @@ export default function FatcookLoader() {
 
         {/* Yellow O — rolls left→right on X axis with 360° wheel rotation */}
         <span
-          className="font-poppins text-[4.5rem] md:text-[7rem] font-bold text-fatcook-yellow tracking-tighter leading-none opacity-0"
+          className="relative z-20 font-poppins text-[2.75rem] sm:text-[4.5rem] md:text-[7rem] font-bold text-fatcook-yellow tracking-tighter leading-none opacity-0"
           style={{
-            animation: `fcYellowRoll 1s cubic-bezier(0.2, 1, 0.5, 1) forwards`,
+            animation: 'fcYellowRoll 1s cubic-bezier(0.2, 1, 0.5, 1) forwards',
             animationDelay: yellowDelay,
           }}
         >
           O
         </span>
 
-        {/* Red O — emerges from behind yellow O the instant it stops */}
+        {/* Magenta O — emerges from behind yellow O the instant it stops */}
         <span
-          className="font-poppins text-[4.5rem] md:text-[7rem] font-bold text-fatcook-magenta tracking-tighter leading-none opacity-0"
+          className="relative z-10 font-poppins text-[2.75rem] sm:text-[4.5rem] md:text-[7rem] font-bold text-fatcook-magenta tracking-tighter leading-none opacity-0"
           style={{
-            animation: `fcRedEmerge 0.6s cubic-bezier(0.2, 1, 0.5, 1) forwards`,
+            animation: 'fcRedEmerge 0.6s cubic-bezier(0.2, 1, 0.5, 1) forwards',
             animationDelay: redDelay,
           }}
         >
           O
         </span>
 
-        {/* K — emerges from behind red O */}
+        {/* K + pure veg — emerge together left→right from behind magenta O */}
         <span
-          className="font-poppins text-[4.5rem] md:text-[7rem] font-bold text-logo-white tracking-tighter leading-none opacity-0"
+          className="relative z-0 inline-flex flex-col items-end sm:flex-row sm:items-end opacity-0"
           style={{
-            animation: `fcKEmerge 0.6s cubic-bezier(0.2, 1, 0.5, 1) forwards`,
-            animationDelay: kDelay,
+            animation: 'fcKGroupSlide 0.7s cubic-bezier(0.2, 1, 0.5, 1) forwards',
+            animationDelay: kGroupDelay,
           }}
         >
-          K
+          <span className="font-poppins text-[2.75rem] sm:text-[4.5rem] md:text-[7rem] font-bold text-logo-white tracking-tighter leading-none">
+            K
+          </span>
+          <span className="inline-flex items-center gap-1.5 mt-1 sm:mt-0 sm:ml-4 sm:mb-2 md:mb-3 text-[0.6875rem] sm:text-[0.875rem] md:text-[1rem] italic tracking-[0.22em] sm:tracking-[0.35em] text-green-400 whitespace-nowrap">
+            <span className="w-2 h-2 rounded-full bg-green-500 shrink-0" aria-hidden="true" />
+            <span>pure veg</span>
+          </span>
         </span>
-
-        {/* pure veg — bottom line, green */}
-      <span
-        className=" ml-5 mt-15 text-[0.875rem] md:text-[1rem] font-italic tracking-[0.4em] text-green opacity-0"
-        style={{
-          animation: `fcTaglineEmerge 0.6s cubic-bezier(0.2, 1, 0.5, 1) forwards`,
-          animationDelay: taglineDelay,
-        }}
-      >
-        🟢pure veg
-      </span>
       </div>
-
-      
     </div>
   );
 }
