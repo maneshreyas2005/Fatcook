@@ -12,6 +12,7 @@ export default {
         'logo-white': '#F7F7F4',
         'fatcook-yellow': '#F5D000',
         'fatcook-magenta': '#E50052',
+        'fatcook-green': '#2ECC71',
         
         // Editorial supporting colors
         'editorial-ivory': '#F4EFE6',

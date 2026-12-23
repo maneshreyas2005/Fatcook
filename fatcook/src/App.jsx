@@ -14,6 +14,7 @@ import VisitFatcook from './components/VisitFatcook';
 import Footer from './components/Footer';
 import AdminPage from './components/AdminPage';
 import AdminLogin from './components/AdminLogin';
+import FatcookLoader from './components/FatcookLoader';
 import { fetchPublicSectionLayout } from './utils/api';
 
 const DEFAULT_LAYOUT = [
@@ -79,13 +80,16 @@ function PublicLayout() {
 
 function App() {
   return (
-    <Routes>
-      <Route path="/" element={<PublicLayout />} />
-      <Route path="/admin/login" element={<AdminLogin />} />
-      <Route path="/admin" element={<AdminPage />} />
-      <Route path="/admin/*" element={<AdminPage />} />
-      <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+    <>
+      <FatcookLoader />
+      <Routes>
+        <Route path="/" element={<PublicLayout />} />
+        <Route path="/admin/login" element={<AdminLogin />} />
+        <Route path="/admin" element={<AdminPage />} />
+        <Route path="/admin/*" element={<AdminPage />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </>
   );
 }
 
